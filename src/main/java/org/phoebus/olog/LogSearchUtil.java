@@ -515,7 +515,7 @@ public class LogSearchUtil {
                     String query = parameter.getValue().get(0);
                     MultiMatchQuery multiMatchQuery = MultiMatchQuery.of(m ->
                             m.query(query)
-                                .type(TextQueryType.BestFields)
+                                .type(TextQueryType.MostFields)
                                 .fuzziness("AUTO")
                                 .prefixLength(2)
                                 .fields(List.of(
