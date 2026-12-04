@@ -13,6 +13,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.DecayFunction;
 import co.elastic.clients.elasticsearch._types.query_dsl.DecayPlacement;
 import co.elastic.clients.elasticsearch._types.query_dsl.DisMaxQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.ExistsQuery;
+import co.elastic.clients.elasticsearch._types.query_dsl.FunctionBoostMode;
 import co.elastic.clients.elasticsearch._types.query_dsl.FunctionScoreMode;
 import co.elastic.clients.elasticsearch._types.query_dsl.FunctionScoreQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.FuzzyQuery;
@@ -72,6 +73,15 @@ public class LogSearchUtil {
     @SuppressWarnings("unused")
     @Value("${elasticsearch.result.size.search.max:1000}")
     private int maxSearchSize;
+    @SuppressWarnings("unused")
+    @Value("${elasticsearch.search.freetext.recency.scale:90d}")
+    private String freeTextRecencyScale;
+    @SuppressWarnings("unused")
+    @Value("${elasticsearch.search.freetext.recency.offset:7d}")
+    private String freeTextRecencyOffset;
+    @SuppressWarnings("unused")
+    @Value("${elasticsearch.search.freetext.recency.max.bonus:1.0}")
+    private double freeTextRecencyMaxBonus;
 
     private static final Logger LOGGER = Logger.getLogger(LogSearchUtil.class.getName());
     private static final ZoneId UTC_ZONE_ID = ZoneId.of("UTC");
@@ -558,21 +568,25 @@ public class LogSearchUtil {
 
         BoolQuery _hybridQuery = builder.build();
 
-        // Adds createdDate to the relavancy score of the query
+        // Recency is a bounded bonus on top of the relevance score: the score is multiplied by
+        // 1 + maxBonus * decay(createdDate), i.e. between 1 (old entries) and 1 + maxBonus (fresh entries).
         FunctionScoreQuery functionScoreQuery = FunctionScoreQuery.of(fs -> fs
                 .query(_hybridQuery._toQuery())
+                .functions(f -> f.weight(1.0))
                 .functions(f -> f
                         .exp(DecayFunction.of(d -> d
                                 .date(DateDecayFunction.of(dd -> dd
                                         .field(CREATED_DATE)
                                         .placement(DecayPlacement.of(p -> p
                                                 .origin("now")
-                                                .scale(Time.of(t -> t.time("30d")))
-                                                .offset(Time.of(t -> t.time("1d")))
+                                                .scale(Time.of(t -> t.time(freeTextRecencyScale)))
+                                                .offset(Time.of(t -> t.time(freeTextRecencyOffset)))
                                                 .decay(0.5)))))
                         ))
+                        .weight(freeTextRecencyMaxBonus)
                 )
-                .scoreMode(FunctionScoreMode.Multiply));
+                .scoreMode(FunctionScoreMode.Sum)
+                .boostMode(FunctionBoostMode.Multiply));
 
         int cappedSize = Math.min(size, maxSearchSize);
         int fromOffset = from;
