@@ -20,6 +20,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.UUID;
 
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(
@@ -48,7 +49,7 @@ class AttachmentRepositoryIT {
             File testFile = new File("src/test/resources/Tulips.jpg");
             MockMultipartFile mock;
             mock = new MockMultipartFile(testFile.getName(), new FileInputStream(testFile));
-            Attachment testAttachment = new Attachment(mock, "Tulips.jpg", "");
+            Attachment testAttachment = new Attachment(UUID.randomUUID().toString(), mock, "Tulips.jpg", "", "");
 
             Attachment createdAttachment = attachmentRepository.save(testAttachment);
             // Directly retrieve the attached file to verify if it was recorded correctly
@@ -80,7 +81,7 @@ class AttachmentRepositoryIT {
             File testFile = new File("src/test/resources/SampleTextFile_100kb.txt");
             MockMultipartFile mock;
             mock = new MockMultipartFile(testFile.getName(), new FileInputStream(testFile));
-            Attachment testAttachment = new Attachment(mock, "SampleTextFile_100kb.txt", "");
+            Attachment testAttachment = new Attachment(UUID.randomUUID().toString(), mock, "SampleTextFile_100kb.txt", "", "");
 
             Attachment createdAttachment = attachmentRepository.save(testAttachment);
 
@@ -113,7 +114,7 @@ class AttachmentRepositoryIT {
             File testFile = new File("src/test/resources/SampleTextFile_100kb.txt");
             MockMultipartFile mock;
             mock = new MockMultipartFile(testFile.getName(), new FileInputStream(testFile));
-            Attachment testAttachment = new Attachment(mock, "SampleTextFile_100kb.txt", "");
+            Attachment testAttachment = new Attachment(UUID.randomUUID().toString(), mock, "SampleTextFile_100kb.txt", "" , "");
 
             Attachment createdAttachment = attachmentRepository.save(testAttachment);
             // Retrieve the attached file using the attachment repository

@@ -40,10 +40,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -213,7 +210,7 @@ class LogRepositoryIT {
             File testFile = new File("src/test/resources/Tulips.jpg");
 
             MockMultipartFile mock = new MockMultipartFile(testFile.getName(), new FileInputStream(testFile));
-            Attachment testAttachment = new Attachment(mock, "Tulips.jpg", "");
+            Attachment testAttachment = new Attachment(UUID.randomUUID().toString(), mock, "Tulips.jpg", "", "");
 
             Log log = Log.LogBuilder.createLog("This is a test entry")
                     .owner(TEST_OWNER)

@@ -5,6 +5,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.phoebus.olog.entity.Attachment;
 import org.phoebus.olog.entity.Log;
 import org.phoebus.olog.entity.Logbook;
@@ -37,6 +40,7 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.*;
@@ -178,13 +182,14 @@ class LogResourceIT extends ResourcesTestBase {
         logbookRepository.delete(logbook2);
     }
 
-    @Test
-    void createLogEntryAndRetrieveAttachment() {
+    @ParameterizedTest
+    @MethodSource("displayNameProvider")
+    void createLogEntryAndRetrieveAttachment(String displayName, String savedDisplayName) throws Exception {
         File testFile = new File("src/test/resources/SampleTextFile_100kb.txt");
 
         try {
             MockMultipartFile mock = new MockMultipartFile(testFile.getName(), new FileInputStream(testFile));
-            Attachment testAttachment = new Attachment(mock, "SampleTextFile_100kb.txt", "");
+            Attachment testAttachment = new Attachment(UUID.randomUUID().toString(), mock, "SampleTextFile_100kb.txt", "", displayName);
 
             Logbook testLogbook = new Logbook("test-logbook-1", testOwner, State.Active);
             logbookRepository.save(testLogbook);
@@ -196,8 +201,10 @@ class LogResourceIT extends ResourcesTestBase {
                     .build();
 
             Log createdLog = logRepository.save(log);
+            assertEquals(savedDisplayName, createdLog.getAttachments().getFirst().getDisplayName());
 
             String attachmentId = createdLog.getAttachments().iterator().next().getId();
+
             Resource a = logResource.getAttachment(createdLog.getId().toString(), testFile.getName()).getBody();
 
             File foundTestFile = new File("LogResourceIT_attachment_" + testAttachment.getId() + "_" + testAttachment.getFilename());
@@ -209,6 +216,14 @@ class LogResourceIT extends ResourcesTestBase {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    private static Stream<Arguments> displayNameProvider() {
+        return Stream.of(
+                Arguments.of("Display Name", "Display Name"),
+                Arguments.of(null, "SampleTextFile_100kb.txt"),
+                Arguments.of("", "SampleTextFile_100kb.txt")
+        );
     }
 
     /**
