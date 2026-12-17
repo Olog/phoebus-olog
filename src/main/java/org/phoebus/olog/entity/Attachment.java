@@ -20,6 +20,12 @@ public class Attachment implements Comparable<Attachment>
     private String id;
     private String filename;
     private String fileMetadataDescription;
+
+    /**
+     * User defined display name for the attachment. If not set, the filename will be used as the display name.
+     */
+    private String displayName;
+
     @JsonIgnore
     private InputStreamSource attachment;
 
@@ -69,30 +75,19 @@ public class Attachment implements Comparable<Attachment>
 
     /**
      * Creates a new instance of Attachment.
-     * @param attachment - {@link InputStreamSource} to the attachment file
-     * @param filename - the attachment file name
-     * @param fileMetadataDescription - the attachment file metadata
-     */
-    public Attachment(InputStreamSource attachment, String filename, String fileMetadataDescription)
-    {
-        this.attachment = attachment;
-        this.filename = filename;
-        this.fileMetadataDescription = fileMetadataDescription;
-    }
-
-    /**
-     * Creates a new instance of Attachment.
      * @param id The unique attachment id.
      * @param attachment - {@link InputStreamSource} to the attachment file
      * @param filename - the attachment file name
      * @param fileMetadataDescription - the attachment file metadata
+     * @param displayName - the user defined display name for the attachment. If null, the filename will be used as the display name.
      */
-    public Attachment(String id, InputStreamSource attachment, String filename, String fileMetadataDescription)
+    public Attachment(String id, InputStreamSource attachment, String filename, String fileMetadataDescription, String displayName)
     {
         this.id = id;
         this.attachment = attachment;
         this.filename = filename;
         this.fileMetadataDescription = fileMetadataDescription;
+        this.displayName = (displayName == null || displayName.isEmpty()) ? filename : displayName;
     }
 
     /**
@@ -183,8 +178,16 @@ public class Attachment implements Comparable<Attachment>
         this.checksum = checksum;
     }
 
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
     @Override
     public String toString(){
-        return "id=" + id + ", filename=" + filename + ", fileMetadataDescription=" + fileMetadataDescription;
+        return "id=" + id + ", filename=" + filename + ", fileMetadataDescription=" + fileMetadataDescription + ", displayName=" + displayName;
     }
 }

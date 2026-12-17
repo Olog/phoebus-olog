@@ -472,12 +472,13 @@ public class LogResource {
     private Attachment saveAttachment(MultipartFile file,
                                       String filename,
                                       String id,
-                                      String fileMetadataDescription) {
+                                      String fileMetadataDescription,
+                                      String displayName) {
         filename = filename == null || filename.isEmpty() ? file.getName() : filename;
         fileMetadataDescription = fileMetadataDescription == null || fileMetadataDescription.isEmpty()
                 ? file.getContentType()
                 : fileMetadataDescription;
-        Attachment attachment = new Attachment(id, file, filename, fileMetadataDescription);
+        Attachment attachment = new Attachment(id, file, filename, fileMetadataDescription, displayName);
         // Store the attachment
         return attachmentRepository.save(attachment);
     }
@@ -566,7 +567,7 @@ public class LogResource {
         } else {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, MessageFormat.format(TextUtil.LOG_NOT_RETRIEVED, logId));
         }
-    
+
     }
 
     @PostMapping("/multipart")
@@ -857,7 +858,8 @@ public class LogResource {
             savedAttachments.add(saveAttachment(multipartFile,
                     originalFileName,
                     attachment.get().getId(),
-                    attachment.get().getFileMetadataDescription()));
+                    attachment.get().getFileMetadataDescription(),
+                    attachment.get().getDisplayName()));
         }
 
         return savedAttachments;

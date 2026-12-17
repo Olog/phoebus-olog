@@ -46,12 +46,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.File;
 import java.io.InputStream;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.SortedSet;
-import java.util.TreeSet;
+import java.util.*;
 
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
@@ -162,7 +157,7 @@ public class LogResourceTest extends ResourcesTestBase {
             }
         };
 
-        attachment = new Attachment("attachment1", multipartFile, "Tulips.jpg", "image");
+        attachment = new Attachment("attachment1", multipartFile, "Tulips.jpg", "image", "display name");
 
         log1 = LogBuilder.createLog()
                 .id(1L)
