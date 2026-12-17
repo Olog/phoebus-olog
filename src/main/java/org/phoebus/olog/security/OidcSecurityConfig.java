@@ -18,6 +18,7 @@
 
 package org.phoebus.olog.security;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,6 +26,7 @@ import jakarta.servlet.http.HttpSession;
 import org.phoebus.olog.AuthenticationResource;
 import org.phoebus.olog.OlogResourceDescriptors;
 import org.phoebus.olog.entity.AuthenticationOptions;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -135,12 +137,35 @@ public class OidcSecurityConfig {
     @Autowired
     private AuthenticationResource authenticationResource;
 
+    /**
+     * Provided by Spring Boot only if at least one identity provider is configured with
+     * <code>spring.security.oauth2.client.registration.&lt;id&gt;.*</code>.
+     */
     @Autowired
+    private ObjectProvider<ClientRegistrationRepository> clientRegistrationRepositoryProvider;
+
+    /**
+     * <code>null</code> if no identity provider is configured, OIDC login is disabled then.
+     */
     private ClientRegistrationRepository clientRegistrationRepository;
+
+    @PostConstruct
+    void init() {
+        clientRegistrationRepository = clientRegistrationRepositoryProvider.getIfAvailable();
+        if (clientRegistrationRepository == null) {
+            logger.log(Level.WARNING, "'" + OIDC + "' is listed in " + WebSecurityConfig.PROVIDER_LIST_PROPERTY_NAME
+                    + ", but no identity provider is configured (spring.security.oauth2.client.registration.<id>.*)."
+                    + " OIDC login is disabled.");
+        }
+    }
 
     @Bean
     @Order(1)
     public SecurityFilterChain oidcFilterChain(HttpSecurity http) throws Exception {
+        if (clientRegistrationRepository == null) {
+            // OIDC login is disabled, this chain never applies. The OAuth2 paths are then handled like any other path.
+            return http.securityMatcher(request -> false).build();
+        }
         http.securityMatcher(AUTHORIZATION_BASE_URI + "/**",
                         "/" + OlogResourceDescriptors.OLOG_SERVICE + "/login/oauth2/**")
                 .authorizeHttpRequests(a -> a.anyRequest().permitAll())

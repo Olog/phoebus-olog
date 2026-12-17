@@ -77,6 +77,8 @@ Clients learn about the configured identity providers from the service configura
 
 Notes:
 
+* If `oidc` is listed in `authenticationProviders` but no identity provider is registered, the service starts with
+  OIDC login disabled and logs a warning. Clients then only get the username/password login.
 * The service must know its external URL to build the redirect URI. Behind a reverse proxy, set
   `server.forward-headers-strategy=native` (or `framework`) and let the proxy send `X-Forwarded-Proto` and
   `X-Forwarded-Host` (or the original `Host` header).

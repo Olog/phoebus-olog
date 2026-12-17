@@ -167,6 +167,16 @@ class OidcSecurityConfigTest {
     }
 
     @Test
+    void authenticationOptionsWithoutConfiguredProvider() {
+        // No identity provider configured: OIDC login is disabled, the password form must stay available
+        ReflectionTestUtils.setField(config, "clientRegistrationRepository", null);
+        ReflectionTestUtils.setField(config, "browserPasswordLogin", false);
+        AuthenticationOptions options = config.authenticationOptions();
+        assertTrue(options.passwordLogin());
+        assertTrue(options.oidcProviders().isEmpty());
+    }
+
+    @Test
     void successCreatesSessionCookieAndRedirects() throws Exception {
         MapSession session = new MapSession();
         when(authenticationResource.findOrCreateSession(eq("jdoe"), anyList())).thenReturn(session);
