@@ -536,6 +536,14 @@ public class LogResource {
             // However, such removed attachments are not deleted from persistence layer as they
             // are still referenced in the archived log entry.
             Collection<Attachment> retained = CollectionUtils.retainAll(persistedLog.getAttachments(), log.getAttachments());
+            // Set the displayName on all attachments as this field may have been changed by user
+            retained.forEach(attachment -> {
+                Attachment attachmentFromClient = log.getAttachments().stream().
+                        filter(a -> a.getId().equals(attachment.getId())).findFirst().orElse(null);
+                if (attachmentFromClient != null) { // Should not be null at this point...
+                    attachment.setDisplayName(attachmentFromClient.getDisplayName());
+                }
+            });
             persistedLog.setAttachments(new TreeSet<>(retained));
 
             // log entry group property should not be editable but remain if it exists
