@@ -46,12 +46,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.File;
 import java.io.InputStream;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.SortedSet;
-import java.util.TreeSet;
+import java.util.*;
 
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
@@ -100,7 +95,6 @@ public class LogResourceTest extends ResourcesTestBase {
     private static Log log1;
     private static Log log2;
 
-    private static MultipartFile multipartFile;
     private static Attachment attachment;
 
     private static Logbook logbook1;
@@ -120,7 +114,7 @@ public class LogResourceTest extends ResourcesTestBase {
         tag1 = new Tag("tag1");
         tag2 = new Tag("tag2");
 
-        multipartFile = new MultipartFile() {
+        MultipartFile multipartFile = new MultipartFile() {
             @Override
             public String getName() {
                 return "Tulips.jpg";
@@ -162,7 +156,7 @@ public class LogResourceTest extends ResourcesTestBase {
             }
         };
 
-        attachment = new Attachment("attachment1", multipartFile, "Tulips.jpg", "image");
+        attachment = new Attachment("attachment1", multipartFile, "Tulips.jpg", "image", "display name");
 
         log1 = LogBuilder.createLog()
                 .id(1L)
@@ -556,7 +550,7 @@ public class LogResourceTest extends ResourcesTestBase {
 
         @Override
         public boolean matches(Log obj) {
-            if (!(obj instanceof Log)) {
+            if (obj == null) {
                 return false;
             }
 
@@ -715,7 +709,7 @@ public class LogResourceTest extends ResourcesTestBase {
     }
 
     @Test
-    public void testSaveAttachments() throws Exception {
+    public void testSaveAttachments() {
         MockMultipartFile file1 =
                 new MockMultipartFile("files", "filename1.txt", "text/plain", "some xml".getBytes());
         MockMultipartFile file2 =
@@ -739,35 +733,41 @@ public class LogResourceTest extends ResourcesTestBase {
     }
 
     @Test
-    void testUpdateExistingWithNewAttachments() throws Exception {
-        Property property1 = new Property();
-        property1.setName("prop1");
-        property1.addAttributes(new Attribute("name1", "value1"));
+    void testUpdateExistingWithNewAttachment() throws Exception {
 
         Log log = LogBuilder.createLog()
                 .id(1L)
                 .owner("user")
                 .title("title")
-                .withLogbooks(Set.of(logbook1, logbook2))
-                .withTags(Set.of(tag1, tag2))
+                .withLogbooks(Set.of(logbook1))
                 .description("description1")
                 .createDate(now)
                 .level("Urgent")
-                .setProperties(Sets.newSet(property1))
                 .build();
 
         Attachment attachment1 = new Attachment();
+        attachment1.setId("filename1");
         attachment1.setFilename("filename1.txt");
         SortedSet<Attachment> attachments = new TreeSet<>();
         attachments.add(attachment1);
         log.setAttachments(attachments);
 
+        Log logWithoutAttachments = LogBuilder.createLog()
+                .id(1L)
+                .owner("user")
+                .title("title")
+                .withLogbooks(Set.of(logbook1))
+                .description("description1")
+                .createDate(now)
+                .level("Urgent")
+                .build();
+
         MockMultipartFile file1 =
                 new MockMultipartFile("files", "filename1.txt", "text/plain", "some xml".getBytes());
         MockMultipartFile log1 = new MockMultipartFile("logEntry", "", "application/json", objectMapper.writeValueAsString(log).getBytes());
 
-        when(logRepository.findById("1")).thenReturn(Optional.of(log));
-        when(logRepository.update(log)).thenReturn(log);
+        when(logRepository.findById("1")).thenReturn(Optional.of(logWithoutAttachments));
+        when(logRepository.update(any(Log.class))).thenReturn(logWithoutAttachments);
         when(attachmentRepository.save(argThat(a -> true))).thenReturn(attachment);
 
         MockHttpServletRequestBuilder request = MockMvcRequestBuilders.multipart(HttpMethod.POST,
@@ -779,6 +779,72 @@ public class LogResourceTest extends ResourcesTestBase {
                 .contentType(JSON);
         MvcResult result = mockMvc.perform(request).andExpect(status().isOk()).andReturn();
         Log savedLog = objectMapper.readValue(result.getResponse().getContentAsString(), Log.class);
+        assertEquals(Long.valueOf(1L), savedLog.getId());
+        assertEquals(1, savedLog.getAttachments().size());
+
+        verify(webSocketService, times(1)).sendMessageToClients(new WebSocketMessage(MessageType.LOG_ENTRY_UPDATED, "1"));
+    }
+
+    @Test
+    void testUpdateExistingWithNewDisplayName() throws Exception {
+
+        Log log = LogBuilder.createLog()
+                .id(1L)
+                .owner("user")
+                .title("title")
+                .withLogbooks(Set.of(logbook1, logbook2))
+                .description("description1")
+                .createDate(now)
+                .level("Urgent")
+                .build();
+
+        Attachment attachment1 = new Attachment();
+        attachment1.setId("id1");
+        attachment1.setFilename("filename1.txt");
+        attachment1.setDisplayName("displayName1");
+        SortedSet<Attachment> attachments = new TreeSet<>();
+        attachments.add(attachment1);
+        log.setAttachments(attachments);
+
+
+        Attachment attachmentWithUpdatedDisplayName = new Attachment();
+        attachmentWithUpdatedDisplayName.setId("id1");
+        attachmentWithUpdatedDisplayName.setFilename("filename1.txt");
+        attachmentWithUpdatedDisplayName.setDisplayName("displayName2");
+        SortedSet<Attachment> attachments2 = new TreeSet<>();
+        attachments2.add(attachmentWithUpdatedDisplayName);
+        log.setAttachments(attachments);
+
+        Log logWithUpdatedAttachmentDisplayName = LogBuilder.createLog()
+                .id(1L)
+                .owner("user")
+                .title("title")
+                .withLogbooks(Set.of(logbook1, logbook2))
+                .description("description1")
+                .createDate(now)
+                .level("Urgent")
+                .build();
+        logWithUpdatedAttachmentDisplayName.setAttachments(attachments2);
+
+        when(logRepository.findById("1")).thenReturn(Optional.of(log));
+        when(logRepository.update(log)).thenReturn(log);
+        when(attachmentRepository.save(argThat(a -> true))).thenReturn(attachmentWithUpdatedDisplayName);
+
+        MockMultipartFile file1 =
+               new MockMultipartFile("files", "filename1.txt", "text/plain", "some xml".getBytes());
+        MockMultipartFile log1 = new MockMultipartFile("logEntry", "", "application/json", objectMapper.writeValueAsString(logWithUpdatedAttachmentDisplayName).getBytes());
+
+        MockHttpServletRequestBuilder request = MockMvcRequestBuilders.multipart(HttpMethod.POST,
+                        "/" + OlogResourceDescriptors.LOG_RESOURCE_URI + "/multipart")
+                .file(file1)
+                .file(log1)
+                .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                .header(HttpHeaders.CONTENT_TYPE, "multipart/form-data")
+                .contentType(JSON);
+        MvcResult result = mockMvc.perform(request).andExpect(status().isOk()).andReturn();
+        Log savedLog = objectMapper.readValue(result.getResponse().getContentAsString(), Log.class);
+        assertEquals(1, savedLog.getAttachments().size());
+        assertEquals("displayName2", savedLog.getAttachments().getFirst().getDisplayName());
         assertEquals(Long.valueOf(1L), savedLog.getId());
 
         verify(webSocketService, times(1)).sendMessageToClients(new WebSocketMessage(MessageType.LOG_ENTRY_UPDATED, "1"));
@@ -803,7 +869,7 @@ public class LogResourceTest extends ResourcesTestBase {
 
     @Test
     public void testUpdateExistingWithNewAttachmentsBadLogId() throws Exception {
-        Log log = LogBuilder.createLog().id(Long.valueOf(1)).build();
+        Log log = LogBuilder.createLog().id(1L).build();
         MockMultipartFile file1 =
                 new MockMultipartFile("files", "filename1.txt", "text/plain", "some xml".getBytes());
         MockMultipartFile log1 = new MockMultipartFile("logEntry", "", "application/json", objectMapper.writeValueAsString(log).getBytes());

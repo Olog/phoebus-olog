@@ -19,8 +19,10 @@ Create a log entry
         }
      ],
      "attachments":[
-        {"id": "82dd67fa-09df-11ee-be56-0242ac120002", "filename":"MyScreenShot.png"},
-        {"id": "c02948ad-4bbd-432f-aa4d-a687a54f8d40", "filename":"MySpreadsheet.xlsx"}
+        {"id": "82dd67fa-09df-11ee-be56-0242ac120002",
+         "filename":"MyScreenShot.png"},
+        {"id": "c02948ad-4bbd-432f-aa4d-a687a54f8d40", "filename":"MySpreadsheet.xlsx",
+         "displayName":"My Spreadsheet"}
      ]
 }
 ```
@@ -36,6 +38,7 @@ an arbitrary originalFilename, it need not match the file name of the physical f
 4. To support upload of files with same name, but from different directories, the filename field should be unique between
 all attachments/files uploaded in a log entry submission.
 5. Add the log entry as a request part with content type "application/json". The name of the part **must** be "logEntry".
+6. The displayName field of an attachment is optional. If not provided, the originalFilename of the file part will be used as display name. Clients may prompt the user to specify a display name in case an auto-generated name is not desired (e.g. when uploading a file pasted from the clipboard).
 
 An HTTP 400 (bad request) is returned if a file part is present that does not correspond to any of the attachment objects.
 

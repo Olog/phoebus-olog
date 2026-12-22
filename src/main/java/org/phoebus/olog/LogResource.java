@@ -472,12 +472,13 @@ public class LogResource {
     private Attachment saveAttachment(MultipartFile file,
                                       String filename,
                                       String id,
-                                      String fileMetadataDescription) {
+                                      String fileMetadataDescription,
+                                      String displayName) {
         filename = filename == null || filename.isEmpty() ? file.getName() : filename;
         fileMetadataDescription = fileMetadataDescription == null || fileMetadataDescription.isEmpty()
                 ? file.getContentType()
                 : fileMetadataDescription;
-        Attachment attachment = new Attachment(id, file, filename, fileMetadataDescription);
+        Attachment attachment = new Attachment(id, file, filename, fileMetadataDescription, displayName);
         // Store the attachment
         return attachmentRepository.save(attachment);
     }
@@ -535,6 +536,14 @@ public class LogResource {
             // However, such removed attachments are not deleted from persistence layer as they
             // are still referenced in the archived log entry.
             Collection<Attachment> retained = CollectionUtils.retainAll(persistedLog.getAttachments(), log.getAttachments());
+            // Set the displayName on all attachments as this field may have been changed by user
+            retained.forEach(attachment -> {
+                Attachment attachmentFromClient = log.getAttachments().stream().
+                        filter(a -> a.getId().equals(attachment.getId())).findFirst().orElse(null);
+                if (attachmentFromClient != null) { // Should not be null at this point...
+                    attachment.setDisplayName(attachmentFromClient.getDisplayName());
+                }
+            });
             persistedLog.setAttachments(new TreeSet<>(retained));
 
             // log entry group property should not be editable but remain if it exists
@@ -566,7 +575,7 @@ public class LogResource {
         } else {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, MessageFormat.format(TextUtil.LOG_NOT_RETRIEVED, logId));
         }
-    
+
     }
 
     @PostMapping("/multipart")
@@ -857,7 +866,8 @@ public class LogResource {
             savedAttachments.add(saveAttachment(multipartFile,
                     originalFileName,
                     attachment.get().getId(),
-                    attachment.get().getFileMetadataDescription()));
+                    attachment.get().getFileMetadataDescription(),
+                    attachment.get().getDisplayName()));
         }
 
         return savedAttachments;
