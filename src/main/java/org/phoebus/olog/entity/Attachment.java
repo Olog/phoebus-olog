@@ -87,7 +87,7 @@ public class Attachment implements Comparable<Attachment>
         this.attachment = attachment;
         this.filename = filename;
         this.fileMetadataDescription = fileMetadataDescription;
-        this.displayName = (displayName == null || displayName.isEmpty()) ? filename : displayName;
+        applyDisplayName(displayName);
     }
 
     /**
@@ -184,6 +184,16 @@ public class Attachment implements Comparable<Attachment>
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+    }
+
+    /**
+     * Sets the display name, falling back to the filename if none is specified. Kept separate from
+     * {@link #setDisplayName(String)} as deserialization may call that before the filename is set.
+     *
+     * @param displayName - the user defined display name. If null or empty, the filename will be used.
+     */
+    public final void applyDisplayName(String displayName) {
+        this.displayName = (displayName == null || displayName.isEmpty()) ? filename : displayName;
     }
 
     @Override

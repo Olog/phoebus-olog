@@ -541,7 +541,7 @@ public class LogResource {
                 Attachment attachmentFromClient = log.getAttachments().stream().
                         filter(a -> a.getId().equals(attachment.getId())).findFirst().orElse(null);
                 if (attachmentFromClient != null) { // Should not be null at this point...
-                    attachment.setDisplayName(attachmentFromClient.getDisplayName());
+                    attachment.applyDisplayName(attachmentFromClient.getDisplayName());
                 }
             });
             persistedLog.setAttachments(new TreeSet<>(retained));
