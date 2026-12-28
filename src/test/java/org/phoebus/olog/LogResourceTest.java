@@ -9,6 +9,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentMatcher;
 import org.mockito.Mockito;
 import org.mockito.internal.util.collections.Sets;
@@ -785,8 +787,13 @@ public class LogResourceTest extends ResourcesTestBase {
         verify(webSocketService, times(1)).sendMessageToClients(new WebSocketMessage(MessageType.LOG_ENTRY_UPDATED, "1"));
     }
 
-    @Test
-    void testUpdateExistingWithNewDisplayName() throws Exception {
+    @ParameterizedTest
+    @CsvSource({
+            "displayName2, displayName2",
+            ", filename1.txt", // null
+            "'', filename1.txt"
+    })
+    void testUpdateExistingWithNewDisplayName(String displayName, String savedDisplayName) throws Exception {
 
         Log log = LogBuilder.createLog()
                 .id(1L)
@@ -810,7 +817,7 @@ public class LogResourceTest extends ResourcesTestBase {
         Attachment attachmentWithUpdatedDisplayName = new Attachment();
         attachmentWithUpdatedDisplayName.setId("id1");
         attachmentWithUpdatedDisplayName.setFilename("filename1.txt");
-        attachmentWithUpdatedDisplayName.setDisplayName("displayName2");
+        attachmentWithUpdatedDisplayName.setDisplayName(displayName);
         SortedSet<Attachment> attachments2 = new TreeSet<>();
         attachments2.add(attachmentWithUpdatedDisplayName);
         log.setAttachments(attachments);
@@ -844,7 +851,7 @@ public class LogResourceTest extends ResourcesTestBase {
         MvcResult result = mockMvc.perform(request).andExpect(status().isOk()).andReturn();
         Log savedLog = objectMapper.readValue(result.getResponse().getContentAsString(), Log.class);
         assertEquals(1, savedLog.getAttachments().size());
-        assertEquals("displayName2", savedLog.getAttachments().getFirst().getDisplayName());
+        assertEquals(savedDisplayName, savedLog.getAttachments().getFirst().getDisplayName());
         assertEquals(Long.valueOf(1L), savedLog.getId());
 
         verify(webSocketService, times(1)).sendMessageToClients(new WebSocketMessage(MessageType.LOG_ENTRY_UPDATED, "1"));
